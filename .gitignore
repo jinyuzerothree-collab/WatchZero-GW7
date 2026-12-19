@@ -1,0 +1,15 @@
+# Build outputs & release binaries
+dist/
+*.zip
+payload/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak

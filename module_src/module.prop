@@ -1,0 +1,6 @@
+id=watchzero_gw7
+name=WatchZero（零界）— GW7 FastBoot, Smooth & Anti-Brick
+version=v1.1
+versionCode=110
+author=雪糕 OVo
+description=Galaxy Watch 7 (SM-L300 / Exynos W1000) 零黄字 + 极速开机 + 丝滑调度 + 无音量键三层防砖守护一体化模块：跳过三星开机动画、开机期 CPU/MIF/EMS/I/O 全速拉满并自动回落原厂 energy_aware、前台 top-app uclamp 与字节级 VM 流畅调优、0.5x 动画与核心 UI 预编译、内置手表物理键连按救砖 + 强重启2次自救 + 110秒超时自救，零后台常驻。

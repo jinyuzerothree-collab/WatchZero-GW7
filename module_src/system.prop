@@ -1,0 +1,14 @@
+# === 1. 开机极速化（跳过三星 QMG 开机动画渲染与最小播放等待） ===
+debug.sf.nobootanimation=1
+
+# === 2. ART / Dex2Oat 多核并发（Exynos W1000 5 核：1xA78 + 4xA55） ===
+dalvik.vm.boot-dex2oat-threads=5
+dalvik.vm.dex2oat-threads=4
+dalvik.vm.image-dex2oat-threads=4
+
+# === 3. 应用冷启动预热进程池（Android 14-16 原生 USAP） ===
+persist.sys.usap_pool_enabled=true
+
+# === 4. SurfaceFlinger 顺滑渲染（减少表盘/卡片滑动轻微超时掉帧） ===
+debug.sf.latch_unsignaled=1
+ro.surface_flinger.use_content_detection_for_refresh_rate=false
