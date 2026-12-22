@@ -90,7 +90,7 @@
 <div class="wrap">
   <div class="head">
     <h1>WatchZero（零界）</h1>
-    <div class="sub">v2.1 · 零后台常驻 · by 雪糕 OVo</div>
+    <div class="sub">v2.2 · 零后台常驻 · by 雪糕 OVo</div>
   </div>
 
   <div class="status" id="statusBox">正在读取手表状态...</div>
@@ -102,7 +102,7 @@
         <span>混合模式（推荐）</span>
         <span class="badge" id="badge-hybrid">切换</span>
       </div>
-      <div class="mode-desc">先性能极速开机，进桌面后自动切省电调度</div>
+      <div class="mode-desc">先性能极速开机，亮屏跟手熄屏省电（默认推荐）</div>
     </button>
 
     <button class="mode" data-mode="powersave" onclick="switchMode('powersave')">
@@ -110,7 +110,7 @@
         <span>纯省电模式</span>
         <span class="badge" id="badge-powersave">切换</span>
       </div>
-      <div class="mode-desc">开机不拉满，大核温和限峰 + 严控后台唤醒</div>
+      <div class="mode-desc">开机不拉满，大核温和限峰 + 轻度限后台</div>
     </button>
 
     <button class="mode" data-mode="performance" onclick="switchMode('performance')">
@@ -118,7 +118,7 @@
         <span>性能流畅模式</span>
         <span class="badge" id="badge-performance">切换</span>
       </div>
-      <div class="mode-desc">开机满血，日常前台更跟手（重启开 USAP）</div>
+      <div class="mode-desc">开机满血，前后台响应最积极（重启开 USAP）</div>
     </button>
 
     <button class="mode" data-mode="stock" onclick="switchMode('stock')">
@@ -219,7 +219,7 @@ async function refreshAll() {
     "当前档位：<b>" + (labelMap[profile] || profile) + "</b><br>" +
     lines.map((l) => l.replace(/</g, "&lt;")).join(" · ");
 
-  lastLogText = "[WatchZero v2.1]\n" + head.trim() + "\n\n" + logPart;
+  lastLogText = "[WatchZero v2.2]\n" + head.trim() + "\n\n" + logPart;
   document.getElementById("logBox").textContent = logPart || "(无日志)";
 }
 

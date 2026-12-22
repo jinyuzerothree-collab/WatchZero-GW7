@@ -6,7 +6,7 @@ BOOT_MODEL="$(getprop ro.boot.em.model)"
 CONF_FILE="/data/adb/watchzero.conf"
 
 ui_print "****************************************"
-ui_print " WatchZero（零界）v2.1 — by 雪糕 OVo"
+ui_print " WatchZero（零界）v2.2 — by 雪糕 OVo"
 ui_print "****************************************"
 ui_print "- 设备型号: $MODEL ($BOOT_MODEL)"
 
@@ -29,9 +29,9 @@ esac
 
 profile_label() {
   case "$1" in
-    hybrid) echo "混合模式（先性能开机 -> 进桌面自动省电，推荐）" ;;
-    powersave) echo "纯省电模式（开机不拉满，大核温和限峰+严控后台）" ;;
-    performance) echo "性能流畅模式（开机满血，日常前台更跟手）" ;;
+    hybrid) echo "混合均衡（先性能开机，日常亮屏跟手熄屏省电，推荐）" ;;
+    powersave) echo "纯省电模式（开机不拉满，大核温和限峰+轻度限后台）" ;;
+    performance) echo "性能流畅模式（开机满血，前后台响应最积极）" ;;
     stock) echo "原厂调度（不修改任何调度，仅去黄字/无动画/防砖）" ;;
   esac
 }
@@ -47,9 +47,9 @@ next_profile() {
 
 ui_print "----------------------------------------"
 ui_print "- 请选择调度模式（默认保留当前项）："
-ui_print "  [1] 混合模式：先性能开机，进桌面后省电（推荐）"
-ui_print "  [2] 纯省电模式：极致续航，限制后台唤醒大核"
-ui_print "  [3] 性能流畅模式：前台响应优先，开启 USAP"
+ui_print "  [1] 混合均衡：先性能开机，亮屏跟手熄屏省电（推荐）"
+ui_print "  [2] 纯省电模式：开机不拉满，大核限峰+轻度限后台"
+ui_print "  [3] 性能流畅模式：开机满血，前后台响应最积极"
 ui_print "  [4] 原厂调度：不修改任何调度，仅去黄字/无动画/防砖"
 ui_print "- 当前选中: $(profile_label "$PROFILE")"
 if command -v getevent >/dev/null 2>&1; then
@@ -86,19 +86,19 @@ fi
 
 echo "PROFILE=$PROFILE" > "$CONF_FILE" 2>/dev/null
 ui_print "- 已确认调度模式: $(profile_label "$PROFILE")"
-ui_print "  （刷入后随时可在管理器「操作」键或 WebUI 免重刷切换）"
+ui_print "  （刷入后随时在管理器卡片点「操作」按钮免重刷切换，不依赖 WebView）"
 
-# 同步 system.prop 中的 USAP 开关（仅 performance 开启；stock 注释掉交由系统原厂决定）
+# 同步 system.prop 中的 USAP 开关（hybrid/performance 开启；powersave 关闭；stock 注释交由系统原厂决定）
 if [ -f "$MODPATH/system.prop" ]; then
   if [ "$PROFILE" = "stock" ]; then
     if grep -qE '^#?[[:space:]]*persist\.sys\.usap_pool_enabled=' "$MODPATH/system.prop" 2>/dev/null; then
       sed -i 's/^#\{0,1\}[[:space:]]*persist\.sys\.usap_pool_enabled=.*/# persist.sys.usap_pool_enabled=false/' "$MODPATH/system.prop" 2>/dev/null
     fi
   else
-    if [ "$PROFILE" = "performance" ]; then
-      USAP_VAL="true"
-    else
+    if [ "$PROFILE" = "powersave" ]; then
       USAP_VAL="false"
+    else
+      USAP_VAL="true"
     fi
     if grep -qE '^#?[[:space:]]*persist\.sys\.usap_pool_enabled=' "$MODPATH/system.prop" 2>/dev/null; then
       sed -i "s/^#\{0,1\}[[:space:]]*persist\.sys\.usap_pool_enabled=.*/persist.sys.usap_pool_enabled=${USAP_VAL}/" "$MODPATH/system.prop" 2>/dev/null

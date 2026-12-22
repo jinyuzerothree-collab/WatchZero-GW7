@@ -1,6 +1,6 @@
 id=watchzero_gw7
 name=WatchZero（零界）— 三星手表通用去黄字 / 四档调度 / 防砖
-version=v2.1
-versionCode=210
+version=v2.2
+versionCode=220
 author=雪糕 OVo
-description=三星 Galaxy Watch 通用一体化模块（通吃 SM-L300/L310/L315/L3150/L705 等）：机内动态无损去黄字（分辨率严格校验+自动备份回滚）、支持混合/纯省电/性能/原厂四档调度刷入自选与免重刷切换、无音量键三层防砖守护，零后台常驻。
+description=三星 Galaxy Watch 通用一体化模块（通吃 SM-L300/L310/L315/L3150/L705 等）：机内动态无损去黄字（分辨率严格校验+自动备份回滚）、混合/纯省电/性能/原厂四档调度（免重刷「操作」键直切，零后台常驻）、无音量键三层防砖守护。

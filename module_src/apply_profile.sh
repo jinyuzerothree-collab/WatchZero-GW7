@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# WatchZero（零界）统一调度执行引擎 v2.1
+# WatchZero（零界）统一调度执行引擎 v2.2
 # 作者：雪糕 OVo
 #
 # 用法：sh apply_profile.sh <hybrid|powersave|performance|stock> [boot|live]
@@ -22,17 +22,17 @@ esac
 # 1. 持久化用户选择
 echo "PROFILE=$MODE" > "$CONF_FILE" 2>/dev/null
 
-# 2. 同步 system.prop 中的 USAP 开关（重启生效；stock 注释掉以使用系统原厂默认）
+# 2. 同步 system.prop 中的 USAP 开关（重启生效；hybrid/performance 开启防冷启动卡顿，powersave 关闭，stock 注释保留原厂）
 if [ -f "$SYS_PROP" ]; then
   if [ "$MODE" = "stock" ]; then
     if grep -qE '^#?[[:space:]]*persist\.sys\.usap_pool_enabled=' "$SYS_PROP" 2>/dev/null; then
       sed -i 's/^#\{0,1\}[[:space:]]*persist\.sys\.usap_pool_enabled=.*/# persist.sys.usap_pool_enabled=false/' "$SYS_PROP" 2>/dev/null
     fi
   else
-    if [ "$MODE" = "performance" ]; then
-      USAP_VAL="true"
-    else
+    if [ "$MODE" = "powersave" ]; then
       USAP_VAL="false"
+    else
+      USAP_VAL="true"
     fi
     if grep -qE '^#?[[:space:]]*persist\.sys\.usap_pool_enabled=' "$SYS_PROP" 2>/dev/null; then
       sed -i "s/^#\{0,1\}[[:space:]]*persist\.sys\.usap_pool_enabled=.*/persist.sys.usap_pool_enabled=${USAP_VAL}/" "$SYS_PROP" 2>/dev/null
@@ -144,34 +144,37 @@ if [ -w "$MIF_DIR/exynos_data/debug_scaling_devfreq_min" ]; then
   echo "$orig_mif" > "$MIF_DIR/exynos_data/debug_scaling_devfreq_min" 2>/dev/null
 fi
 
-# 5. 按档位应用 uclamp / I/O 预读 / VM 调优（零后台常驻）
+# 5. 按档位应用 uclamp / I/O 预读 / VM 调优（四档均保持 system-background=max 与原厂安全 dirty_wb/exp，防止 2GB 内存 kswapd 卡死）
 case "$MODE" in
   hybrid)
-    set_uclamp top-app min 1
-    set_uclamp background max 35
-    set_uclamp system-background max 50
-    RA_KB=128
-    VFS_PRESS=100
-    DIRTY_BG=26214400
-    DIRTY_MAX=104857600
-    DIRTY_WB=1500
-    DIRTY_EXP=3000
-    STAT_INT=15
+    set_uclamp top-app min 8
+    set_uclamp foreground min 0
+    set_uclamp background max max
+    set_uclamp system-background max max
+    RA_KB=256
+    VFS_PRESS=80
+    DIRTY_BG=16777216
+    DIRTY_MAX=67108864
+    DIRTY_WB=500
+    DIRTY_EXP=200
+    STAT_INT=10
     ;;
   powersave)
-    set_uclamp top-app min 0
-    set_uclamp background max 25
-    set_uclamp system-background max 40
+    set_uclamp top-app min 1
+    set_uclamp foreground min 0
+    set_uclamp background max 60
+    set_uclamp system-background max max
     RA_KB=128
     VFS_PRESS=100
     DIRTY_BG=26214400
     DIRTY_MAX=104857600
-    DIRTY_WB=2000
-    DIRTY_EXP=3000
-    STAT_INT=20
+    DIRTY_WB=500
+    DIRTY_EXP=200
+    STAT_INT=15
     ;;
   performance)
-    set_uclamp top-app min 12
+    set_uclamp top-app min 15
+    set_uclamp foreground min 5
     set_uclamp background max max
     set_uclamp system-background max max
     RA_KB=256
@@ -184,6 +187,7 @@ case "$MODE" in
     ;;
   stock)
     set_uclamp top-app min 1
+    set_uclamp foreground min 0
     set_uclamp background max max
     set_uclamp system-background max max
     RA_KB=128

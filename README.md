@@ -8,7 +8,7 @@
 ![SoC](https://img.shields.io/badge/SoC-Exynos%20W1000%20%2F%20W930%20%2F%20W920-00A4EF?style=flat-square)
 ![OS](https://img.shields.io/badge/Wear%20OS-Android%2014~16-3DDC84?style=flat-square)
 ![Root](https://img.shields.io/badge/Support-KernelSU%20%7C%20BakaSU%20%7C%20ReSukiSU%20%7C%20Magisk%20%7C%20APatch-6F42C1?style=flat-square)
-![Version](https://img.shields.io/badge/Version-v2.1-orange?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v2.2-orange?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
 **作者：雪糕 OVo**
@@ -17,7 +17,7 @@
 
 ---
 
-## v2.1 核心特性
+## v2.2 核心特性
 
 1. **通用机内动态去黄字（无需再逐机型适配）**：
    - 不再硬编码 `SM-L300` 或在包内塞入某台机型的固件镜像；刷入包体积直接从 `560 KB` 瘦身至 **`~15 KB`**。
@@ -28,21 +28,21 @@
    - 新增 **混合模式（先性能开机 → 进桌面省电）**、**纯省电模式**、**性能流畅模式**、**原厂调度（完全不修改任何调度参数）** 四档自由切换。
 3. **刷入自选 + 刷后随时免重刷切换**：
    - 刷入时轻触手表屏幕（或按音量键）即可循环选择模式，无操作自动确认默认项（兼容 ADB 静默刷入不卡死）；
-   - 刷入后随时可在管理器卡片点 **「操作」按钮（`action.sh`）** 一键切换，或在 **KernelSU / BakaSU / ReSukiSU WebUI** 中可视化切换并一键复制诊断日志。
+   - 刷入后随时可在管理器卡片点 **「操作」按钮（`action.sh`）** 一键切换并查看当前实时状态（**Wear OS 原生系统不含 WebView，推荐直接使用「操作」按钮**）；装有 WebView 的设备也可打开内置 **WebUI** 可视化切换并一键复制诊断日志。
 
 ---
 
 ## 四档调度模式对比
 
-| 特性 | `hybrid` 混合（默认推荐） | `powersave` 纯省电 | `performance` 性能流畅 | `stock` 原厂调度 |
+| 特性 | `hybrid` 混合均衡（默认推荐） | `powersave` 纯省电 | `performance` 性能流畅 | `stock` 原厂调度 |
 | :--- | :--- | :--- | :--- | :--- |
 | **开机阶段** | CPU `performance` + EMS `sched_boost=1` + MIF 最高频 + 预读 `1024KB` | 不拉满 CPU/MIF，仅零开销基础项 | 同混合模式，全速冲刺开机 | **完全不修改** |
 | **日常调速器** | 回落原厂 `energy_aware` | 原厂 `energy_aware` | 回落原厂 `energy_aware` | **完全不修改** |
 | **大核最高频** | 恢复硬件上限 | 大核（`>=1.55GHz`）温和限峰至 `<=82%` | 恢复硬件上限 | **完全不修改** |
-| **`top-app/uclamp_min`** | `1` | `0` | `12` | **完全不修改** |
-| **`background / system-background` `uclamp_max`** | `35` / `50` | `25` / `40` | `max` / `max` | **完全不修改** |
-| **USAP 预热进程池** | 关闭 | 关闭 | 开启（重启生效） | **注释保留系统默认** |
-| **VM / I/O 策略** | `read_ahead=128KB`、`dirty_writeback=15s`、`stat_interval=15` | `read_ahead=128KB`、`dirty_writeback=20s`、`stat_interval=20` | `read_ahead=256KB`、`vfs_cache_pressure=60`、`dirty_bytes=64MB`、`dirty_writeback=5s` | **完全不修改** |
+| **`top-app / foreground` `uclamp_min`** | `8` / `0`（亮屏跟手，熄屏省电） | `1` / `0` | `15` / `5` | **完全不修改** |
+| **`background / system-background` `uclamp_max`** | `max` / `max`（避免 2GB ZRAM 满时卡死） | `60` / `max` | `max` / `max` | **完全不修改** |
+| **USAP 预热进程池** | 开启（防冷启动卡顿，重启生效） | 关闭 | 开启（重启生效） | **注释保留系统默认** |
+| **VM / I/O 策略** | `read_ahead=256KB`、`vfs_cache_pressure=80`、`dirty_bytes=64MB`、`dirty_wb/exp=5s/2s` | `read_ahead=128KB`、`dirty_wb/exp=5s/2s`、`stat_interval=15` | `read_ahead=256KB`、`vfs_cache_pressure=60`、`dirty_bytes=64MB`、`dirty_wb/exp=5s/2s` | **完全不修改** |
 | **过渡动画** | 首次安装 `0.5x` | 首次安装 `0.5x` | 首次安装 `0.5x` | **完全不修改** |
 | **后台常驻进程** | **0** | **0** | **0** | **0** |
 
@@ -63,7 +63,7 @@
 ## 安装、切换与卸载
 
 ### 1. 安装
-- **管理器直刷**：在 [Releases](../../releases) 下载 `WatchZero-GW7-v2.1.zip`，于 KernelSU / BakaSU / ReSukiSU / Magisk / APatch 本地安装并重启。
+- **管理器直刷**：在 [Releases](../../releases) 下载 `WatchZero-GW7-v2.2.zip`，于 KernelSU / BakaSU / ReSukiSU / Magisk / APatch 本地安装并重启。
 - **ADB 一键刷入**：
   ```powershell
   .\scripts\install_adb.ps1 -Target 192.168.x.x:<端口>
@@ -72,8 +72,9 @@
 
 ### 2. 免重刷切换模式
 - **方式 A**：刷入过程中 6 秒内轻触屏幕（或按音量键）循环选择。
-- **方式 B**：在管理器模块卡片点击 **「操作」按钮** 一键循环切换。
-- **方式 C**：在 KernelSU / BakaSU / ReSukiSU 打开本模块 **WebUI** 可视化切换并一键复制诊断日志。
+- **方式 B（手表端推荐）**：在管理器模块卡片点击 **「操作」按钮** 一键循环切换并查看实时参数（无需 WebView）。
+- **方式 C（仅限已安装 WebView 的设备）**：在 KernelSU / BakaSU / ReSukiSU 打开本模块 **WebUI** 可视化切换并一键复制诊断日志。
+> **提示**：三星 Galaxy Watch 7 原生 Wear OS 精简掉了 Android System WebView，因此所有模块的 WebUI 默认都无法打开，手表端请直接使用「操作」按钮切换。
 - 注：日常调度参数即时生效；USAP 开关与开机冲刺策略于下次重启生效。
 
 ### 3. 日志与反馈
@@ -92,7 +93,7 @@ adb shell su -c "cat /data/adb/watchzero_antibrick.log"
 
 ```bash
 # 构建纯通用动态版（推荐，约 15KB）
-python3 scripts/build_module.py --src module_src --output dist/WatchZero-GW7-v2.1.zip
+python3 scripts/build_module.py --src module_src --output dist/WatchZero-GW7-v2.2.zip
 
 # 离线测试通用 up_param 动态引擎（不触碰块设备）
 sh module_src/patch_up_param.sh --test-file stock_up_param.bin patched_up_param.bin

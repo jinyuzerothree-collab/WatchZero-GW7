@@ -105,7 +105,7 @@ read_uclamp() {
 
 # 记录本次开机耗时与恢复状态供核查与反馈（随后脚本立即退出，零常驻进程）
 {
-  echo "=== WatchZero v2.1 Boot $(date '+%Y-%m-%d %H:%M:%S') ==="
+  echo "=== WatchZero v2.2 Boot $(date '+%Y-%m-%d %H:%M:%S') ==="
   echo "model=$(getprop ro.product.model)"
   echo "profile=${PROFILE}"
   echo "boot_completed_uptime_sec=${BOOT_UPTIME}"
@@ -122,6 +122,7 @@ read_uclamp() {
   [ -r /sys/kernel/ems/emstune/sched_boost ] && echo "sched_boost=$(cat /sys/kernel/ems/emstune/sched_boost 2>/dev/null)"
   [ -r "$MIF_DIR/exynos_data/debug_scaling_devfreq_min" ] && echo "mif_min=$(cat "$MIF_DIR/exynos_data/debug_scaling_devfreq_min" 2>/dev/null)"
   echo "top_app_uclamp_min=$(read_uclamp top-app min)"
+  echo "fg_uclamp_min=$(read_uclamp foreground min)"
   echo "bg_uclamp_max=$(read_uclamp background max)"
   echo "sysbg_uclamp_max=$(read_uclamp system-background max)"
   [ -r /proc/sys/vm/dirty_bytes ] && echo "dirty_bytes=$(cat /proc/sys/vm/dirty_bytes 2>/dev/null)"

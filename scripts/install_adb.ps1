@@ -7,7 +7,7 @@
 $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 if ([string]::IsNullOrWhiteSpace($ZipPath)) {
-    $ZipPath = Join-Path (Split-Path -Parent $scriptDir) "dist\WatchZero-GW7-v2.1.zip"
+    $ZipPath = Join-Path (Split-Path -Parent $scriptDir) "dist\WatchZero-GW7-v2.2.zip"
 }
 if (!(Test-Path $ZipPath)) {
     throw "找不到模块包: $ZipPath"
@@ -35,7 +35,7 @@ if (![string]::IsNullOrWhiteSpace($Target)) {
     $argsBase = @("-s", $Target)
 }
 
-Write-Host "推送 WatchZero（零界）v2.1 模块到手表 /data/local/tmp/ ..."
+Write-Host "推送 WatchZero（零界）v2.2 模块到手表 /data/local/tmp/ ..."
 & $Adb @argsBase push $ZipPath /data/local/tmp/watchzero_gw7.zip
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -49,8 +49,8 @@ elif command -v ksud >/dev/null 2>&1; then
 elif command -v magisk >/dev/null 2>&1; then
   magisk --install-module /data/local/tmp/watchzero_gw7.zip
 else
-  echo "未找到 ksud/magisk 命令行，已保存到 /sdcard/Download/WatchZero-GW7-v2.1.zip，请打开管理器手动安装。"
-  cp /data/local/tmp/watchzero_gw7.zip /sdcard/Download/WatchZero-GW7-v2.1.zip
+  echo "未找到 ksud/magisk 命令行，已保存到 /sdcard/Download/WatchZero-GW7-v2.2.zip，请打开管理器手动安装。"
+  cp /data/local/tmp/watchzero_gw7.zip /sdcard/Download/WatchZero-GW7-v2.2.zip
 fi
 rm -f /data/local/tmp/watchzero_gw7.zip
 '@ -replace "`r`n", "`n"
