@@ -324,19 +324,11 @@ if [ "$TEST_MODE" = "0" ]; then
   }
   PART_BYTES="$(file_size "$SRC_BIN")"
 
-  # 仅在尚无任何原厂备份时创建备份（保留老版本已有原厂备份）
+  # 仅检查已有原厂备份（真正创建备份推迟到阶段 6 确认需要改写且自检通过之后，避免误备份已去黄字镜像）
   if [ -f "$BACKUP_NEW" ]; then
     BACKUP_USE="$BACKUP_NEW"
   elif [ -f "$BACKUP_OLD" ]; then
     BACKUP_USE="$BACKUP_OLD"
-  else
-    log_msg "- [up_param] 检测到机型 $MODEL，备份原厂分区至 $BACKUP_NEW ..."
-    cp -f "$SRC_BIN" "$BACKUP_NEW" 2>/dev/null || {
-      log_msg "! [up_param] 备份原厂分区失败，已中止写入"
-      exit 1
-    }
-    sync
-    BACKUP_USE="$BACKUP_NEW"
   fi
 else
   MAGIC="$(read_ascii_at "$SRC_BIN" 257 5)"
@@ -526,6 +518,17 @@ if [ "$TEST_MODE" = "1" ]; then
   log_msg "OK [test-file] 已生成校验通过的无警告镜像: $OUT_BIN ($NEW_SIZE B)"
   log_msg "REPLACED:$PATCH_SUMMARY"
   exit 0
+fi
+
+# 已确认需要写入且写前自检全部通过：如尚无原厂备份，则此时再执行原厂分区备份
+if [ -z "$BACKUP_USE" ]; then
+  log_msg "- [up_param] 检测到机型 $MODEL，备份原厂分区至 $BACKUP_NEW ..."
+  cp -f "$SRC_BIN" "$BACKUP_NEW" 2>/dev/null || {
+    log_msg "! [up_param] 备份原厂分区失败，已中止写入"
+    exit 1
+  }
+  sync
+  BACKUP_USE="$BACKUP_NEW"
 fi
 
 OUT_4K=$(( NEW_SIZE / 4096 ))

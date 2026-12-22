@@ -118,7 +118,16 @@ chmod 0755 "$MODPATH/post-fs-data.sh" "$MODPATH/service.sh" "$MODPATH/uninstall.
 # 任何跳过或异常均不阻断调度与防砖核心功能安装
 ui_print "----------------------------------------"
 if [ -f "$MODPATH/patch_up_param.sh" ]; then
-  . "$MODPATH/patch_up_param.sh" || ui_print "- [up_param] 已安全跳过，不影响其余优化与防砖功能"
+  UP_LOG="/dev/.wz_up_out_$$"
+  sh "$MODPATH/patch_up_param.sh" > "$UP_LOG" 2>&1
+  UP_RC=$?
+  while IFS= read -r _line; do
+    ui_print "$_line"
+  done < "$UP_LOG"
+  rm -f "$UP_LOG"
+  if [ "$UP_RC" -ne 0 ]; then
+    ui_print "- [up_param] 已安全跳过 (rc=$UP_RC)，不影响其余优化与防砖功能"
+  fi
 fi
 rm -rf "$MODPATH/payload"
 
