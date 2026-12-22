@@ -90,7 +90,7 @@
 <div class="wrap">
   <div class="head">
     <h1>WatchZero（零界）</h1>
-    <div class="sub">v2.0 · 零后台常驻 · by 雪糕 OVo</div>
+    <div class="sub">v2.1 · 零后台常驻 · by 雪糕 OVo</div>
   </div>
 
   <div class="status" id="statusBox">正在读取手表状态...</div>
@@ -119,6 +119,14 @@
         <span class="badge" id="badge-performance">切换</span>
       </div>
       <div class="mode-desc">开机满血，日常前台更跟手（重启开 USAP）</div>
+    </button>
+
+    <button class="mode" data-mode="stock" onclick="switchMode('stock')">
+      <div class="mode-top">
+        <span>原厂调度</span>
+        <span class="badge" id="badge-stock">切换</span>
+      </div>
+      <div class="mode-desc">不修改任何调度参数，仅去黄字/无动画/防砖</div>
     </button>
   </div>
 
@@ -201,17 +209,17 @@ async function refreshAll() {
   const logPart = (parts[1] || "").trim();
 
   let profile = "hybrid";
-  const m = head.match(/CONF=.*PROFILE=(hybrid|powersave|performance)/);
+  const m = head.match(/CONF=.*PROFILE=(hybrid|powersave|performance|stock)/);
   if (m) profile = m[1];
   highlightMode(profile);
 
   const lines = head.split(/\r?\n/).filter((l) => l && !l.startsWith("CONF="));
-  const labelMap = { hybrid: "混合模式", powersave: "纯省电", performance: "性能流畅" };
+  const labelMap = { hybrid: "混合模式", powersave: "纯省电", performance: "性能流畅", stock: "原厂调度" };
   document.getElementById("statusBox").innerHTML =
     "当前档位：<b>" + (labelMap[profile] || profile) + "</b><br>" +
     lines.map((l) => l.replace(/</g, "&lt;")).join(" · ");
 
-  lastLogText = "[WatchZero v2.0]\n" + head.trim() + "\n\n" + logPart;
+  lastLogText = "[WatchZero v2.1]\n" + head.trim() + "\n\n" + logPart;
   document.getElementById("logBox").textContent = logPart || "(无日志)";
 }
 

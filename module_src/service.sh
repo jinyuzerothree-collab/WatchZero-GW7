@@ -1,6 +1,6 @@
 #!/system/bin/sh
-# WatchZero（零界）晚启动阶段脚本 v2.0（零后台常驻）
-# 等待系统就绪 -> 调用 apply_profile.sh 恢复原厂节能并应用所选档位 -> 记录诊断日志后立即退出。
+# WatchZero（零界）晚启动阶段脚本 v2.1（零后台常驻）
+# 等待系统就绪 -> 调用 apply_profile.sh 恢复原厂节能并应用所选档位（stock 档全程不修改）-> 记录诊断日志后立即退出。
 
 MODDIR="${0%/*}"
 SELF_ID="watchzero_gw7"
@@ -15,7 +15,7 @@ if [ -r "$CONF_FILE" ]; then
   . "$CONF_FILE" 2>/dev/null
 fi
 case "$PROFILE" in
-  hybrid|powersave|performance) ;;
+  hybrid|powersave|performance|stock) ;;
   *) PROFILE="hybrid" ;;
 esac
 
@@ -69,22 +69,25 @@ if [ "$BOOT_OK" = "0" ]; then
   ) &
 fi
 
-# 混合/性能模式给表盘与 SystemUI 首帧留 5 秒冲刺缓冲；纯省电模式仅等 1 秒
-if [ "$PROFILE" = "powersave" ]; then
-  sleep 1
-else
-  sleep 5
-fi
+# 原厂调度：不修改调度参数、不改过渡动画，仅只读采集诊断日志后退出
+if [ "$PROFILE" != "stock" ]; then
+  # 混合/性能模式给表盘与 SystemUI 首帧留 5 秒冲刺缓冲；纯省电模式仅等 1 秒
+  if [ "$PROFILE" = "powersave" ]; then
+    sleep 1
+  else
+    sleep 5
+  fi
 
-# 统一调用调度引擎恢复原厂节能策略并应用所选档位日常参数
-sh "$MODDIR/apply_profile.sh" "$PROFILE" boot
+  # 统一调用调度引擎恢复原厂节能策略并应用所选档位日常参数
+  sh "$MODDIR/apply_profile.sh" "$PROFILE" boot
 
-# 首次安装后将全局过渡动画提速至 0.5x（不设为 0，确保 Wear M3 / Lottie 动效正常）
-if [ ! -f "$MODDIR/.anim_applied" ]; then
-  settings put global window_animation_scale 0.5 2>/dev/null
-  settings put global transition_animation_scale 0.5 2>/dev/null
-  settings put global animator_duration_scale 0.5 2>/dev/null
-  touch "$MODDIR/.anim_applied"
+  # 首次安装后将全局过渡动画提速至 0.5x（不设为 0，确保 Wear M3 / Lottie 动效正常）
+  if [ ! -f "$MODDIR/.anim_applied" ]; then
+    settings put global window_animation_scale 0.5 2>/dev/null
+    settings put global transition_animation_scale 0.5 2>/dev/null
+    settings put global animator_duration_scale 0.5 2>/dev/null
+    touch "$MODDIR/.anim_applied"
+  fi
 fi
 
 # 读取当前 uclamp 辅助函数
@@ -102,7 +105,7 @@ read_uclamp() {
 
 # 记录本次开机耗时与恢复状态供核查与反馈（随后脚本立即退出，零常驻进程）
 {
-  echo "=== WatchZero v2.0 Boot $(date '+%Y-%m-%d %H:%M:%S') ==="
+  echo "=== WatchZero v2.1 Boot $(date '+%Y-%m-%d %H:%M:%S') ==="
   echo "model=$(getprop ro.product.model)"
   echo "profile=${PROFILE}"
   echo "boot_completed_uptime_sec=${BOOT_UPTIME}"

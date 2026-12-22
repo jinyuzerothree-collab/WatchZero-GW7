@@ -1,8 +1,9 @@
 #!/system/bin/sh
-# WatchZero（零界）开机早期提速 v2.0（同步执行，严禁 sleep，全程 <20ms）
+# WatchZero（零界）开机早期提速 v2.1（同步执行，严禁 sleep，全程 <20ms）
 # 根据 /data/adb/watchzero.conf 选择开机策略：
 #   - hybrid（默认）/ performance：开机期 CPU + EMS + MIF + I/O 全速拉满，进桌面后由 service.sh 自动回落
-#   - powersave：不拉满 CPU/MIF，全程保持原厂省电调速器
+#   - powersave：不拉满 CPU/MIF，仅应用零开销基础项
+#   - stock：原厂调度，立即退出，不修改任何参数
 
 CONF_FILE="/data/adb/watchzero.conf"
 ORIG_DIR="/dev/.watchzero_orig"
@@ -11,9 +12,14 @@ if [ -r "$CONF_FILE" ]; then
   . "$CONF_FILE" 2>/dev/null
 fi
 case "$PROFILE" in
-  hybrid|powersave|performance) ;;
+  hybrid|powersave|performance|stock) ;;
   *) PROFILE="hybrid" ;;
 esac
+
+# 原厂调度：完全不介入任何调度/I/O/VM 参数
+if [ "$PROFILE" = "stock" ]; then
+  exit 0
+fi
 
 # 公共零开销项（三种模式均适用，无额外耗电）
 for q in /sys/block/mmcblk0/queue /sys/block/sda/queue /sys/block/dm-*/queue; do

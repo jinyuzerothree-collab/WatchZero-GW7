@@ -1,8 +1,8 @@
 #!/system/bin/sh
-# WatchZero（零界）统一调度执行引擎 v2.0
+# WatchZero（零界）统一调度执行引擎 v2.1
 # 作者：雪糕 OVo
 #
-# 用法：sh apply_profile.sh <hybrid|powersave|performance> [boot|live]
+# 用法：sh apply_profile.sh <hybrid|powersave|performance|stock> [boot|live]
 # 全部操作为一次性内核参数写入，无任何后台常驻进程。
 
 MODDIR="${0%/*}"
@@ -15,25 +15,37 @@ MODE="$1"
 REASON="${2:-live}"
 
 case "$MODE" in
-  hybrid|powersave|performance) ;;
+  hybrid|powersave|performance|stock) ;;
   *) MODE="hybrid" ;;
 esac
 
 # 1. 持久化用户选择
 echo "PROFILE=$MODE" > "$CONF_FILE" 2>/dev/null
 
-# 2. 同步 system.prop 中的 USAP 开关（重启生效）
+# 2. 同步 system.prop 中的 USAP 开关（重启生效；stock 注释掉以使用系统原厂默认）
 if [ -f "$SYS_PROP" ]; then
-  if [ "$MODE" = "performance" ]; then
-    USAP_VAL="true"
+  if [ "$MODE" = "stock" ]; then
+    if grep -qE '^#?[[:space:]]*persist\.sys\.usap_pool_enabled=' "$SYS_PROP" 2>/dev/null; then
+      sed -i 's/^#\{0,1\}[[:space:]]*persist\.sys\.usap_pool_enabled=.*/# persist.sys.usap_pool_enabled=false/' "$SYS_PROP" 2>/dev/null
+    fi
   else
-    USAP_VAL="false"
+    if [ "$MODE" = "performance" ]; then
+      USAP_VAL="true"
+    else
+      USAP_VAL="false"
+    fi
+    if grep -qE '^#?[[:space:]]*persist\.sys\.usap_pool_enabled=' "$SYS_PROP" 2>/dev/null; then
+      sed -i "s/^#\{0,1\}[[:space:]]*persist\.sys\.usap_pool_enabled=.*/persist.sys.usap_pool_enabled=${USAP_VAL}/" "$SYS_PROP" 2>/dev/null
+    else
+      printf '\npersist.sys.usap_pool_enabled=%s\n' "$USAP_VAL" >> "$SYS_PROP" 2>/dev/null
+    fi
   fi
-  if grep -q '^persist.sys.usap_pool_enabled=' "$SYS_PROP" 2>/dev/null; then
-    sed -i "s/^persist.sys.usap_pool_enabled=.*/persist.sys.usap_pool_enabled=${USAP_VAL}/" "$SYS_PROP" 2>/dev/null
-  else
-    printf '\npersist.sys.usap_pool_enabled=%s\n' "$USAP_VAL" >> "$SYS_PROP" 2>/dev/null
-  fi
+fi
+
+# boot 阶段为原厂调度时直接退出，零干预任何参数
+if [ "$MODE" = "stock" ] && [ "$REASON" = "boot" ]; then
+  rm -rf "$ORIG_DIR"
+  exit 0
 fi
 
 # 跨平台 uclamp 设置助手（兼容 Exynos EMS taskgroup 与通用 cpuctl）
@@ -169,6 +181,18 @@ case "$MODE" in
     DIRTY_WB=500
     DIRTY_EXP=200
     STAT_INT=10
+    ;;
+  stock)
+    set_uclamp top-app min 1
+    set_uclamp background max max
+    set_uclamp system-background max max
+    RA_KB=128
+    VFS_PRESS=100
+    DIRTY_BG=26214400
+    DIRTY_MAX=104857600
+    DIRTY_WB=500
+    DIRTY_EXP=200
+    STAT_INT=1
     ;;
 esac
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WatchZero（零界）v2.0 跨平台模块打包脚本 — by 雪糕 OVo."""
+"""WatchZero（零界）v2.1 跨平台模块打包脚本 — by 雪糕 OVo."""
 
 import argparse
 import hashlib
@@ -11,7 +11,7 @@ import zipfile
 
 TEXT_EXTS = (".sh", ".prop", ".html", ".css", ".js")
 TEXT_NAMES = ("update-binary", "updater-script")
-FIXED_ZIP_TIME = (2026, 12, 22, 21, 15, 0)
+FIXED_ZIP_TIME = (2026, 12, 22, 21, 26, 0)
 
 
 def normalize_and_check_scripts(src_dir: str) -> None:
@@ -89,10 +89,10 @@ def build_zip(src_dir: str, out_zip: str, payload_path: str | None) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build WatchZero（零界）v2.0 KSU/Magisk module zip")
+    parser = argparse.ArgumentParser(description="Build WatchZero（零界）v2.1 KSU/Magisk module zip")
     parser.add_argument("--src", default="module_src", help="Module source directory")
-    parser.add_argument("--payload", default=None, help="Optional legacy static payload path (not needed in v2.0)")
-    parser.add_argument("--output", default="dist/WatchZero-GW7-v2.0.zip", help="Output zip path")
+    parser.add_argument("--payload", default=None, help="Optional legacy static payload path (not needed in v2.x)")
+    parser.add_argument("--output", default="dist/WatchZero-GW7-v2.1.zip", help="Output zip path")
     args = parser.parse_args()
     build_zip(args.src, args.output, args.payload)
     return 0
