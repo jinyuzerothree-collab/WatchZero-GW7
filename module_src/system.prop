@@ -6,8 +6,8 @@ dalvik.vm.boot-dex2oat-threads=5
 dalvik.vm.dex2oat-threads=4
 dalvik.vm.image-dex2oat-threads=4
 
-# === 3. 应用冷启动预热进程池（Android 14-16 原生 USAP） ===
-persist.sys.usap_pool_enabled=true
+# === 3. 应用冷启动预热进程池（默认混合/省电模式关闭以节省后台内存与电量；性能模式自动置 true） ===
+persist.sys.usap_pool_enabled=false
 
 # === 4. SurfaceFlinger 顺滑渲染（减少表盘/卡片滑动轻微超时掉帧） ===
 debug.sf.latch_unsignaled=1

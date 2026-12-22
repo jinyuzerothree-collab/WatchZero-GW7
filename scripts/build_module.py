@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WatchZero（零界）跨平台模块打包脚本 — by 雪糕 OVo."""
+"""WatchZero（零界）v2.0 跨平台模块打包脚本 — by 雪糕 OVo."""
 
 import argparse
 import hashlib
@@ -9,10 +9,9 @@ import subprocess
 import sys
 import zipfile
 
-EXPECTED_UP_SHA = "cafa6da9087834fcb9830ca5976be8f7a4a0455a1b5c6144158df63dca59dd81"
-TEXT_EXTS = (".sh", ".prop")
+TEXT_EXTS = (".sh", ".prop", ".html", ".css", ".js")
 TEXT_NAMES = ("update-binary", "updater-script")
-FIXED_ZIP_TIME = (2026, 12, 19, 12, 0, 0)
+FIXED_ZIP_TIME = (2026, 12, 22, 21, 15, 0)
 
 
 def normalize_and_check_scripts(src_dir: str) -> None:
@@ -49,13 +48,7 @@ def build_zip(src_dir: str, out_zip: str, payload_path: str | None) -> None:
         with open(payload_path, "rb") as f:
             payload_bytes = f.read()
         payload_sha = hashlib.sha256(payload_bytes).hexdigest()
-        if payload_sha != EXPECTED_UP_SHA:
-            raise RuntimeError(
-                f"Payload SHA-256 mismatch!\n"
-                f"  expected: {EXPECTED_UP_SHA}\n"
-                f"  actual:   {payload_sha}"
-            )
-        print(f"PAYLOAD SHA256 OK: {payload_sha}")
+        print(f"PAYLOAD SHA256: {payload_sha} ({len(payload_bytes)} bytes)")
 
     out_dir = os.path.dirname(os.path.abspath(out_zip))
     os.makedirs(out_dir, exist_ok=True)
@@ -96,10 +89,10 @@ def build_zip(src_dir: str, out_zip: str, payload_path: str | None) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build WatchZero（零界）KSU/Magisk module zip")
+    parser = argparse.ArgumentParser(description="Build WatchZero（零界）v2.0 KSU/Magisk module zip")
     parser.add_argument("--src", default="module_src", help="Module source directory")
-    parser.add_argument("--payload", default=None, help="Optional up_param_nowarn_logo.bin payload path")
-    parser.add_argument("--output", default="dist/WatchZero-GW7-v1.1.zip", help="Output zip path")
+    parser.add_argument("--payload", default=None, help="Optional legacy static payload path (not needed in v2.0)")
+    parser.add_argument("--output", default="dist/WatchZero-GW7-v2.0.zip", help="Output zip path")
     args = parser.parse_args()
     build_zip(args.src, args.output, args.payload)
     return 0

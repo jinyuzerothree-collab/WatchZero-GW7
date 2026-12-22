@@ -1,14 +1,12 @@
 #!/system/bin/sh
 SKIPUNZIP=0
 
-EXPECTED_UP_SHA="cafa6da9087834fcb9830ca5976be8f7a4a0455a1b5c6144158df63dca59dd81"
-BACKUP_FILE="/data/adb/gw7_up_param_stock_backup.bin"
-MARKER="/data/adb/gw7_fastboot_flashed_up_param"
-
 MODEL="$(getprop ro.product.model)"
 BOOT_MODEL="$(getprop ro.boot.em.model)"
+CONF_FILE="/data/adb/watchzero.conf"
+
 ui_print "****************************************"
-ui_print " WatchZero（零界）v1.1 — by 雪糕 OVo"
+ui_print " WatchZero（零界）v2.0 — by 雪糕 OVo"
 ui_print "****************************************"
 ui_print "- 设备型号: $MODEL ($BOOT_MODEL)"
 
@@ -19,51 +17,104 @@ if [ -d "/data/adb/modules/gw7_fastboot_smooth" ]; then
 fi
 rm -f /data/adb/post-fs-data.d/00_gw7_antibrick.sh /data/adb/.gw7_boot_fail_count 2>/dev/null
 
-# 1. SM-L300 专属：自动检查并应用无警告 up_param（若此前已刷入或无 payload 则跳过，非 SM-L300 自动跳过防砖）
-IMG="$MODPATH/payload/up_param_nowarn_logo.bin"
-case "$MODEL $BOOT_MODEL" in
-  *SM-L300*)
-    UP_DEV=""
-    for p in /dev/block/by-name/up_param /dev/block/by-name/UP_PARAM /dev/block/platform/*/by-name/up_param /dev/block/platform/*/by-name/UP_PARAM; do
-      if [ -e "$p" ]; then
-        UP_DEV="$p"
+# 1. 刷入时自选调度模式（手表点屏 / 音量键循环切换，6秒无操作自动确认当前项，兼容 ADB 静默刷入）
+PROFILE="hybrid"
+if [ -r "$CONF_FILE" ]; then
+  . "$CONF_FILE" 2>/dev/null
+fi
+case "$PROFILE" in
+  hybrid|powersave|performance) ;;
+  *) PROFILE="hybrid" ;;
+esac
+
+profile_label() {
+  case "$1" in
+    hybrid) echo "混合模式（先性能开机 -> 进桌面自动省电，推荐）" ;;
+    powersave) echo "纯省电模式（开机不拉满，大核温和限峰+严控后台）" ;;
+    performance) echo "性能流畅模式（开机满血，日常前台更跟手）" ;;
+  esac
+}
+
+next_profile() {
+  case "$1" in
+    hybrid) echo "powersave" ;;
+    powersave) echo "performance" ;;
+    *) echo "hybrid" ;;
+  esac
+}
+
+ui_print "----------------------------------------"
+ui_print "- 请选择调度模式（默认保留当前项）："
+ui_print "  [1] 混合模式：先性能开机，进桌面后省电（推荐）"
+ui_print "  [2] 纯省电模式：极致续航，限制后台唤醒大核"
+ui_print "  [3] 性能流畅模式：前台响应优先，开启 USAP"
+ui_print "- 当前选中: $(profile_label "$PROFILE")"
+if command -v getevent >/dev/null 2>&1; then
+  ui_print "- 6 秒内轻触屏幕（或按音量键）循环切换；停止操作 4 秒自动确认"
+  RAW_EVT="/dev/.wz_sel_evt_$$"
+  rm -f "$RAW_EVT" 2>/dev/null
+  WAIT_LIMIT=6
+  while true; do
+    : > "$RAW_EVT"
+    (getevent -q 2>/dev/null > "$RAW_EVT") &
+    GE_PID=$!
+    TRIGGERED=0
+    TICK=0
+    while [ "$TICK" -lt "$WAIT_LIMIT" ]; do
+      sleep 1
+      TICK=$((TICK + 1))
+      if [ -s "$RAW_EVT" ] && grep -qE ' 0001 (014a|0072|0073) 00000001$' "$RAW_EVT" 2>/dev/null; then
+        TRIGGERED=1
         break
       fi
     done
-    if [ -n "$UP_DEV" ] && [ -f "$IMG" ]; then
-      CUR_SHA="$(dd if="$UP_DEV" bs=4096 count=245 2>/dev/null | sha256sum | awk '{print $1}')"
-      if [ "$CUR_SHA" = "$EXPECTED_UP_SHA" ]; then
-        ui_print "- [up_param] 已是纯净无警告 SAMSUNG Logo 版，跳过写入"
-      else
-        if [ ! -f "$BACKUP_FILE" ]; then
-          ui_print "- [up_param] 备份原厂分区至 $BACKUP_FILE ..."
-          dd if="$UP_DEV" of="$BACKUP_FILE" bs=4096 2>/dev/null || abort "! 备份 up_param 失败"
-          sync
-        fi
-        ui_print "- [up_param] 写入纯净无警告镜像..."
-        dd if=/dev/zero of="$UP_DEV" bs=4096 count=246 conv=fsync 2>/dev/null
-        dd if="$IMG" of="$UP_DEV" bs=4096 conv=fsync 2>/dev/null || abort "! 写入 up_param 失败"
-        sync
-        NEW_SHA="$(dd if="$UP_DEV" bs=4096 count=245 2>/dev/null | sha256sum | awk '{print $1}')"
-        if [ "$NEW_SHA" != "$EXPECTED_UP_SHA" ]; then
-          dd if="$BACKUP_FILE" of="$UP_DEV" bs=4096 conv=fsync 2>/dev/null
-          sync
-          abort "! up_param 校验失败，已自动回滚原厂"
-        fi
-        touch "$MARKER"
-        ui_print "- [up_param] 写入并校验通过!"
-      fi
-    elif [ ! -f "$IMG" ]; then
-      ui_print "- [up_param] 当前包未附带 payload 镜像，跳过写入"
+    kill "$GE_PID" 2>/dev/null
+    wait "$GE_PID" 2>/dev/null
+    if [ "$TRIGGERED" = "1" ]; then
+      PROFILE="$(next_profile "$PROFILE")"
+      ui_print "  => 已切换为: $(profile_label "$PROFILE")"
+      WAIT_LIMIT=4
+    else
+      break
     fi
-    ;;
-  *)
-    ui_print "- 非 SM-L300 机型：跳过 up_param 写入，仅启用通用开机与流畅优化"
-    ;;
-esac
+  done
+  rm -f "$RAW_EVT" 2>/dev/null
+fi
+
+echo "PROFILE=$PROFILE" > "$CONF_FILE" 2>/dev/null
+ui_print "- 已确认调度模式: $(profile_label "$PROFILE")"
+ui_print "  （刷入后随时可在管理器「操作」键或 WebUI 免重刷切换）"
+
+# 同步 system.prop 中的 USAP 开关（仅 performance 开启，其余关闭省电）
+if [ -f "$MODPATH/system.prop" ]; then
+  if [ "$PROFILE" = "performance" ]; then
+    USAP_VAL="true"
+  else
+    USAP_VAL="false"
+  fi
+  if grep -q '^persist.sys.usap_pool_enabled=' "$MODPATH/system.prop" 2>/dev/null; then
+    sed -i "s/^persist.sys.usap_pool_enabled=.*/persist.sys.usap_pool_enabled=${USAP_VAL}/" "$MODPATH/system.prop" 2>/dev/null
+  else
+    printf '\npersist.sys.usap_pool_enabled=%s\n' "$USAP_VAL" >> "$MODPATH/system.prop" 2>/dev/null
+  fi
+fi
+
+# 2. 赋予脚本可执行权限（先赋权以便调用动态 patch 脚本）
+set_perm_recursive "$MODPATH" 0 0 0755 0644
+chmod 0755 "$MODPATH/post-fs-data.sh" "$MODPATH/service.sh" "$MODPATH/uninstall.sh" \
+           "$MODPATH/action.sh" "$MODPATH/apply_profile.sh" "$MODPATH/patch_up_param.sh" \
+           "$MODPATH/00_watchzero_antibrick.sh" 2>/dev/null
+
+# 3. 通用机内动态 up_param 去黄字（自动通吃 SM-L300/L310/L315/L3150/L705 等三星手表）
+# 任何跳过或异常均不阻断调度与防砖核心功能安装
+ui_print "----------------------------------------"
+if [ -f "$MODPATH/patch_up_param.sh" ]; then
+  . "$MODPATH/patch_up_param.sh" || ui_print "- [up_param] 已安全跳过，不影响其余优化与防砖功能"
+fi
 rm -rf "$MODPATH/payload"
 
-# 2. 对核心系统与手表 UI 包执行一次 speed-profile ART 预编译（显著缩短开机与滑动卡顿）
+# 4. 对核心系统与手表 UI 包执行一次 speed-profile ART 预编译（缩短开机与滑动卡顿）
+ui_print "----------------------------------------"
 ui_print "- 预编译核心系统 UI 包 (speed-profile)..."
 for pkg in com.android.systemui com.samsung.android.wearable.sysui com.google.android.wearable.sysui com.samsung.android.watch.home com.samsung.android.wear.shealth com.google.android.wearable.app; do
   if pm path "$pkg" >/dev/null 2>&1; then
@@ -71,24 +122,21 @@ for pkg in com.android.systemui com.samsung.android.wearable.sysui com.google.an
     cmd package compile -m speed-profile -f "$pkg" >/dev/null 2>&1
   fi
 done
-
-# 异步触发其余应用后台优化（不阻塞安装完成）
 (cmd package bg-dexopt-job >/dev/null 2>&1 &)
 
-# 3. 安装无音量键防砖自救脚本到 /data/adb/post-fs-data.d/（先于全部模块执行，彻底防卡开机）
+# 5. 部署无音量键三层防砖自救守护到 /data/adb/post-fs-data.d/（先于全部第三方模块执行）
 mkdir -p /data/adb/post-fs-data.d 2>/dev/null
 if [ -f "$MODPATH/00_watchzero_antibrick.sh" ]; then
   cp -f "$MODPATH/00_watchzero_antibrick.sh" /data/adb/post-fs-data.d/00_watchzero_antibrick.sh
   chmod 0755 /data/adb/post-fs-data.d/00_watchzero_antibrick.sh
   echo "0" > /data/adb/.watchzero_boot_fail_count
-  ui_print "- [Anti-Brick] 已部署三层无音量键防砖自救守护："
+  ui_print "- [Anti-Brick] 已部署三层无音量键防砖守护："
   ui_print "  * 开机见标连按 2 次下键（返回键）立即禁坏模块自救"
-  ui_print "  * 卡开机强重启 2 次，第 3 次自动禁用全部第三方模块"
-  ui_print "  * 卡开机超 110 秒未进桌面自动禁用全部第三方模块并重启"
+  ui_print "  * 卡开机强重启 2 次，第 3 次自动禁用全部坏模块"
+  ui_print "  * 卡开机超 110 秒未进桌面自动禁用全部坏模块并重启"
 fi
 
-# 4. 赋予脚本可执行权限
-set_perm_recursive "$MODPATH" 0 0 0755 0644
-chmod 0755 "$MODPATH/post-fs-data.sh" "$MODPATH/service.sh" "$MODPATH/uninstall.sh" "$MODPATH/00_watchzero_antibrick.sh" 2>/dev/null
-
-ui_print "- 安装完成！重启手表生效（日志：/data/adb/watchzero_boot.log 与 watchzero_antibrick.log）"
+ui_print "****************************************"
+ui_print "- 安装完成！重启手表生效（零后台常驻）"
+ui_print "- 诊断日志：/data/adb/watchzero_boot.log"
+ui_print "****************************************"
